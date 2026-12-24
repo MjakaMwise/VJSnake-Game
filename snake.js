@@ -77,11 +77,14 @@
             }
 
             handleKeyPress(e) {
-                if (!this.gameRunning) return;
+                // Browser shortcuts such as Alt+Left belong to the browser
+                if (e.altKey || e.ctrlKey || e.metaKey) return;
 
                 const turns = { ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT' };
-                if (turns[e.key]) this.turn(turns[e.key]);
-                e.preventDefault();
+                if (!this.gameRunning || !turns[e.key]) return;
+
+                this.turn(turns[e.key]);
+                e.preventDefault(); // steer the snake, do not scroll the page
             }
 
             // Remember a turn for the next step. Every step carries out one turn,

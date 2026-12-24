@@ -143,6 +143,24 @@ test('only one timer runs, however often and fast Restart is clicked', () => {
     assert.equal(page.timers.size, 0);
 });
 
+test('only the arrow keys are taken from the browser, and only during a game', () => {
+    const page = openPage();
+    assert.equal(page.press('ArrowDown'), false);
+
+    page.click('startBtn');
+    for (const key of ['F5', 'Tab', 'Enter', ' ', 'Escape', 'PageDown', 'r']) {
+        assert.equal(page.press(key), false, key);
+    }
+    assert.equal(page.press('ArrowLeft', { altKey: true }), false);
+    assert.equal(page.press('ArrowLeft', { metaKey: true }), false);
+    for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
+        assert.equal(page.press(key), true, key);
+    }
+
+    page.click('pauseBtn');
+    assert.equal(page.press('ArrowDown'), false);
+});
+
 test('eating makes the snake longer and faster, still with one timer', () => {
     const page = openPage();
     page.click('startBtn');
