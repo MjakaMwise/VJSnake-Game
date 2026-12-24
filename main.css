@@ -45,13 +45,22 @@
             display: inline-block;
         }
 
+        .board {
+            position: relative;
+            width: fit-content;
+            margin: 0 auto 20px;
+        }
+
         #gameCanvas {
             border: 3px solid #00ff88;
             border-radius: 10px;
             background: #0a0a0a;
             box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
             display: block;
-            margin: 0 auto 20px;
+            /* The whole board fits in the window, also on a phone held sideways */
+            width: min(100vw - 40px, 100vh - 40px, 400px);
+            width: min(100vw - 40px, 100svh - 40px, 400px);
+            aspect-ratio: 1;
         }
 
         .controls {
@@ -83,10 +92,15 @@
             cursor: not-allowed;
         }
 
+        /* On top of the board, so that it is in view on every screen */
         .game-over {
-            margin-top: 20px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
             padding: 20px;
-            background: rgba(255, 0, 0, 0.1);
+            background: rgba(45, 15, 25, 0.95);
             border: 2px solid #ff4444;
             border-radius: 10px;
             color: #ff4444;
@@ -98,22 +112,36 @@
             color: #888;
         }
 
-        @media (max-width: 600px) {
+        /* Phones and low laptop screens: title, board and buttons fit without scrolling */
+        @media (max-width: 600px), (max-height: 700px) {
+            body {
+                padding: 10px 20px;
+            }
+
             h1 {
                 font-size: 2rem;
+                margin-bottom: 5px;
             }
-            
-            #gameCanvas {
-                max-width: 90vw;
-                height: auto;
+
+            .instructions,
+            .score-display,
+            .board {
+                margin-bottom: 10px;
             }
-            
+        }
+
+        @media (max-width: 600px) {
+            .instructions {
+                font-size: 0.8rem;
+            }
+
             .controls {
-                flex-direction: column;
-                align-items: center;
+                flex-wrap: nowrap;
             }
-            
+
             button {
-                width: 200px;
+                flex: 1 1 auto;
+                padding: 12px 6px;
+                font-size: 0.9rem;
             }
         }

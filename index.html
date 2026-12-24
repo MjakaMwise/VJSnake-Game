@@ -18,17 +18,19 @@
         <span id="speedDisplay" style="margin-left: 20px">Speed: 1</span>
       </div>
 
-      <canvas id="gameCanvas" width="400" height="400"></canvas>
+      <div class="board">
+        <canvas id="gameCanvas" width="400" height="400"></canvas>
+
+        <div id="gameOverDisplay" class="game-over" style="display: none">
+          <h2>Game Over!</h2>
+          <p id="finalScore">Final Score: 0</p>
+        </div>
+      </div>
 
       <div class="controls">
         <button id="startBtn">Start Game</button>
         <button id="pauseBtn" disabled>Pause</button>
         <button id="restartBtn" disabled>Restart</button>
-      </div>
-
-      <div id="gameOverDisplay" class="game-over" style="display: none">
-        <h2>Game Over!</h2>
-        <p id="finalScore">Final Score: 0</p>
       </div>
 
       <div class="mobile-instructions">

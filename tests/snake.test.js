@@ -17,6 +17,7 @@ function fakeElement() {
         addEventListener(type, listener) { (listeners[type] ||= []).push(listener); },
         send(type, event = {}) { (listeners[type] || []).forEach((listener) => listener(event)); },
         getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }),
+        scrollIntoView() {},
     };
 }
 
@@ -24,7 +25,7 @@ function openPage() {
     const elements = {};
     const element = (id) => (elements[id] ||= fakeElement());
     const document = { ...fakeElement(), getElementById: element };
-    const window = { ...fakeElement(), innerWidth: 1280, innerHeight: 800 };
+    const window = fakeElement();
 
     // The clock stands still until a test calls step()
     const timers = new Map();

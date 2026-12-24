@@ -46,14 +46,9 @@
             }
 
             setupCanvas() {
-                // Set canvas size
+                // The size of the drawing. The size on the screen is set in main.css.
                 this.canvas.width = this.CANVAS_SIZE;
                 this.canvas.height = this.CANVAS_SIZE;
-                
-                // Handle responsive sizing
-                const maxSize = Math.min(window.innerWidth - 40, 400);
-                this.canvas.style.width = maxSize + 'px';
-                this.canvas.style.height = maxSize + 'px';
             }
 
             setupEventListeners() {
@@ -71,9 +66,6 @@
 
                 // Prevent scrolling when touching the canvas
                 this.canvas.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
-
-                // Handle window resize
-                window.addEventListener('resize', () => this.setupCanvas());
             }
 
             handleKeyPress(e) {
@@ -289,6 +281,7 @@
 
                 this.startTimer();
                 this.draw();
+                this.canvas.scrollIntoView({ block: 'nearest' });
             }
 
             pauseGame() {
@@ -310,6 +303,7 @@
                 
                 this.finalScore.textContent = `Final Score: ${this.score}`;
                 this.gameOverDisplay.style.display = 'block';
+                this.gameOverDisplay.scrollIntoView({ block: 'nearest' });
                 this.updateButtons();
             }
 
