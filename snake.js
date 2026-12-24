@@ -67,7 +67,7 @@
                 // Button controls
                 this.startBtn.addEventListener('click', () => this.startGame());
                 this.pauseBtn.addEventListener('click', () => this.pauseGame());
-                this.restartBtn.addEventListener('click', () => this.restartGame());
+                this.restartBtn.addEventListener('click', () => this.startGame());
 
                 // Prevent scrolling when touching the canvas
                 this.canvas.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
@@ -246,9 +246,8 @@
                     this.speed = Math.max(this.MIN_SPEED, this.speed - this.SPEED_DECREASE);
                     this.updateDisplay();
                     
-                    // Restart game loop with new speed
-                    clearInterval(this.gameLoop);
-                    this.gameLoop = setInterval(() => this.gameStep(), this.speed);
+                    // Go on with the new speed
+                    this.startTimer();
                 } else {
                     this.snake.pop();
                 }
@@ -257,6 +256,18 @@
             gameStep() {
                 this.moveSnake();
                 this.draw();
+            }
+
+            // The only place that starts the timer. It stops the old one first,
+            // so two timers can never move the snake at the same time.
+            startTimer() {
+                this.stopTimer();
+                this.gameLoop = setInterval(() => this.gameStep(), this.speed);
+            }
+
+            stopTimer() {
+                clearInterval(this.gameLoop);
+                this.gameLoop = null;
             }
 
             startGame() {
@@ -273,32 +284,26 @@
                 this.updateButtons();
                 this.gameOverDisplay.style.display = 'none';
 
-                this.gameLoop = setInterval(() => this.gameStep(), this.speed);
+                this.startTimer();
                 this.draw();
             }
 
             pauseGame() {
                 if (this.gameRunning) {
                     this.gameRunning = false;
-                    clearInterval(this.gameLoop);
+                    this.stopTimer();
                     this.pauseBtn.textContent = 'Resume';
                 } else {
                     this.gameRunning = true;
-                    this.gameLoop = setInterval(() => this.gameStep(), this.speed);
+                    this.startTimer();
                     this.pauseBtn.textContent = 'Pause';
                 }
-            }
-
-            restartGame() {
-                this.gameRunning = false;
-                clearInterval(this.gameLoop);
-                setTimeout(() => this.startGame(), 100);
             }
 
             endGame() {
                 this.gameRunning = false;
                 this.gameOver = true;
-                clearInterval(this.gameLoop);
+                this.stopTimer();
                 
                 this.finalScore.textContent = `Final Score: ${this.score}`;
                 this.gameOverDisplay.style.display = 'block';

@@ -123,6 +123,41 @@ test('the snake cannot turn straight back', () => {
     assert.deepEqual(page.head(), [11, 10]);
 });
 
+test('only one timer runs, however often and fast Restart is clicked', () => {
+    const page = openPage();
+    page.click('startBtn');
+    page.click('restartBtn');
+    page.click('restartBtn');
+    page.click('restartBtn');
+    page.step();
+    assert.equal(page.timers.size, 1);
+
+    page.click('pauseBtn');
+    assert.equal(page.timers.size, 0);
+    page.click('pauseBtn');
+    assert.equal(page.timers.size, 1);
+
+    page.place([19, 10]);
+    page.step();
+    assert.equal(page.game.gameOver, true);
+    assert.equal(page.timers.size, 0);
+});
+
+test('eating makes the snake longer and faster, still with one timer', () => {
+    const page = openPage();
+    page.click('startBtn');
+    page.place([10, 10]);
+    page.game.food = { x: 11, y: 10 };
+    const speed = page.game.speed;
+
+    page.step();
+
+    assert.equal(page.game.snake.length, 2);
+    assert.equal(page.text('scoreDisplay'), 'Score: 1');
+    assert.ok(page.game.speed < speed);
+    assert.equal(page.timers.size, 1);
+});
+
 test('walls and the own body end the game', () => {
     const wall = openPage();
     wall.click('startBtn');
