@@ -16,12 +16,12 @@
                 this.snake = [{ x: 10, y: 10 }];
                 this.food = { x: 5, y: 5 };
                 this.direction = 'RIGHT';
+                this.nextTurns = [];
                 this.gameRunning = false;
                 this.gameOver = false;
                 this.score = 0;
                 this.speed = this.INITIAL_SPEED;
                 this.gameLoop = null;
-                this.lastDirection = 'RIGHT';
 
                 // Touch handling
                 this.touchStartX = null;
@@ -79,36 +79,20 @@
             handleKeyPress(e) {
                 if (!this.gameRunning) return;
 
-                const key = e.key;
-                const currentDirection = this.lastDirection;
-
-                switch (key) {
-                    case 'ArrowUp':
-                        if (currentDirection !== 'DOWN') {
-                            this.direction = 'UP';
-                            this.lastDirection = 'UP';
-                        }
-                        break;
-                    case 'ArrowDown':
-                        if (currentDirection !== 'UP') {
-                            this.direction = 'DOWN';
-                            this.lastDirection = 'DOWN';
-                        }
-                        break;
-                    case 'ArrowLeft':
-                        if (currentDirection !== 'RIGHT') {
-                            this.direction = 'LEFT';
-                            this.lastDirection = 'LEFT';
-                        }
-                        break;
-                    case 'ArrowRight':
-                        if (currentDirection !== 'LEFT') {
-                            this.direction = 'RIGHT';
-                            this.lastDirection = 'RIGHT';
-                        }
-                        break;
-                }
+                const turns = { ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT' };
+                if (turns[e.key]) this.turn(turns[e.key]);
                 e.preventDefault();
+            }
+
+            // Remember a turn for the next step. Every step carries out one turn,
+            // so two quick turns can never send the snake back into its own neck.
+            turn(direction) {
+                const opposite = { UP: 'DOWN', DOWN: 'UP', LEFT: 'RIGHT', RIGHT: 'LEFT' };
+                const previous = this.nextTurns[this.nextTurns.length - 1] || this.direction;
+
+                if (direction !== previous && direction !== opposite[previous] && this.nextTurns.length < 2) {
+                    this.nextTurns.push(direction);
+                }
             }
 
             handleTouchStart(e) {
@@ -124,28 +108,23 @@
                 const touch = e.changedTouches[0];
                 const deltaX = touch.clientX - this.touchStartX;
                 const deltaY = touch.clientY - this.touchStartY;
-                const currentDirection = this.lastDirection;
 
                 // Minimum swipe distance
                 const minSwipeDistance = 30;
 
                 if (Math.abs(deltaX) > Math.abs(deltaY)) {
                     // Horizontal swipe
-                    if (deltaX > minSwipeDistance && currentDirection !== 'LEFT') {
-                        this.direction = 'RIGHT';
-                        this.lastDirection = 'RIGHT';
-                    } else if (deltaX < -minSwipeDistance && currentDirection !== 'RIGHT') {
-                        this.direction = 'LEFT';
-                        this.lastDirection = 'LEFT';
+                    if (deltaX > minSwipeDistance) {
+                        this.turn('RIGHT');
+                    } else if (deltaX < -minSwipeDistance) {
+                        this.turn('LEFT');
                     }
                 } else {
                     // Vertical swipe
-                    if (deltaY > minSwipeDistance && currentDirection !== 'UP') {
-                        this.direction = 'DOWN';
-                        this.lastDirection = 'DOWN';
-                    } else if (deltaY < -minSwipeDistance && currentDirection !== 'DOWN') {
-                        this.direction = 'UP';
-                        this.lastDirection = 'UP';
+                    if (deltaY > minSwipeDistance) {
+                        this.turn('DOWN');
+                    } else if (deltaY < -minSwipeDistance) {
+                        this.turn('UP');
                     }
                 }
 
@@ -227,8 +206,11 @@
             moveSnake() {
                 const head = { ...this.snake[0] };
 
+                // Take the next turn, if one is waiting
+                this.direction = this.nextTurns.shift() || this.direction;
+
                 // Move head based on direction
-                switch (this.lastDirection) {
+                switch (this.direction) {
                     case 'UP':
                         head.y -= 1;
                         break;
@@ -281,7 +263,7 @@
                 this.snake = [{ x: 10, y: 10 }];
                 this.food = this.generateFood();
                 this.direction = 'RIGHT';
-                this.lastDirection = 'RIGHT';
+                this.nextTurns = [];
                 this.score = 0;
                 this.speed = this.INITIAL_SPEED;
                 this.gameOver = false;

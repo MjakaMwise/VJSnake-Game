@@ -1,0 +1,139 @@
+// Tests for the rules of the game. Run them in the main folder with: node --test
+// They need nothing but Node.js: the page, its buttons and the clock are small stand-ins.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const code = fs.readFileSync(path.join(__dirname, '..', 'snake.js'), 'utf8');
+
+function fakeElement() {
+    const listeners = {};
+    return {
+        style: {},
+        textContent: '',
+        disabled: false,
+        addEventListener(type, listener) { (listeners[type] ||= []).push(listener); },
+        send(type, event = {}) { (listeners[type] || []).forEach((listener) => listener(event)); },
+        getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }),
+    };
+}
+
+function openPage() {
+    const elements = {};
+    const element = (id) => (elements[id] ||= fakeElement());
+    const document = { ...fakeElement(), getElementById: element };
+    const window = { ...fakeElement(), innerWidth: 1280, innerHeight: 800 };
+
+    // The clock stands still until a test calls step()
+    const timers = new Map();
+    const waiting = [];
+    let lastTimer = 0;
+
+    const page = vm.createContext({
+        document,
+        window,
+        setInterval(run) { timers.set(++lastTimer, run); return lastTimer; },
+        clearInterval(id) { timers.delete(id); },
+        setTimeout(run) { waiting.push(run); },
+    });
+    vm.runInContext(`${code}\nthis.game = new SnakeGame();`, page);
+
+    return {
+        game: page.game,
+        timers,
+        text: (id) => element(id).textContent,
+        // Like in a browser, a button that is switched off does nothing
+        click(id) { if (!element(id).disabled) element(id).send('click'); },
+        press(key, more = {}) {
+            let taken = false;
+            document.send('keydown', { key, preventDefault() { taken = true; }, ...more });
+            return taken;
+        },
+        swipe(x, y) {
+            const board = element('gameCanvas');
+            const event = { preventDefault() {} };
+            board.send('touchstart', { ...event, touches: [{ clientX: 100, clientY: 100 }] });
+            board.send('touchend', { ...event, changedTouches: [{ clientX: 100 + x, clientY: 100 + y }] });
+        },
+        // Every timer that runs fires once: with one timer the snake moves one square
+        step(times = 1) {
+            for (let i = 0; i < times; i++) {
+                waiting.splice(0).forEach((run) => run());
+                [...timers.values()].forEach((run) => run());
+            }
+        },
+        // Put the snake on the board: the first square is the head
+        place(...squares) {
+            page.game.snake = squares.map(([x, y]) => ({ x, y }));
+            page.game.food = { x: 19, y: 19 };
+        },
+        head: () => [page.game.snake[0].x, page.game.snake[0].y],
+    };
+}
+
+test('two quick turns are both carried out and do not end the game', () => {
+    const page = openPage();
+    page.click('startBtn');
+    page.place([10, 10], [9, 10], [8, 10]);
+
+    page.press('ArrowUp');
+    page.press('ArrowLeft');
+    page.step(2);
+
+    assert.equal(page.game.gameOver, false);
+    assert.deepEqual(page.head(), [9, 9]);
+});
+
+test('two quick swipes are both carried out and do not end the game', () => {
+    const page = openPage();
+    page.click('startBtn');
+    page.place([10, 10], [9, 10], [8, 10]);
+
+    page.swipe(0, 80);
+    page.swipe(-80, 0);
+    page.step(2);
+
+    assert.equal(page.game.gameOver, false);
+    assert.deepEqual(page.head(), [9, 11]);
+});
+
+test('a quick turn back saves the snake from the wall', () => {
+    const page = openPage();
+    page.click('startBtn');
+    page.place([10, 0], [9, 0], [8, 0]);
+
+    page.press('ArrowDown');
+    page.press('ArrowLeft');
+    page.step(3);
+
+    assert.equal(page.game.gameOver, false);
+    assert.deepEqual(page.head(), [8, 1]);
+});
+
+test('the snake cannot turn straight back', () => {
+    const page = openPage();
+    page.click('startBtn');
+    page.place([10, 10], [9, 10], [8, 10]);
+
+    page.press('ArrowLeft');
+    page.step();
+
+    assert.deepEqual(page.head(), [11, 10]);
+});
+
+test('walls and the own body end the game', () => {
+    const wall = openPage();
+    wall.click('startBtn');
+    wall.place([19, 10]);
+    wall.step();
+    assert.equal(wall.game.gameOver, true);
+
+    const body = openPage();
+    body.click('startBtn');
+    body.place([10, 10], [9, 10], [9, 9], [10, 9], [11, 9], [12, 9]);
+    body.press('ArrowUp');
+    body.step();
+    assert.equal(body.game.gameOver, true);
+});
