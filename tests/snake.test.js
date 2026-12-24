@@ -21,7 +21,8 @@ function fakeElement() {
     };
 }
 
-function openPage() {
+// "saved" stands for what the browser keeps between two visits
+function openPage(saved = {}) {
     const elements = {};
     const element = (id) => (elements[id] ||= fakeElement());
     const document = { ...fakeElement(), getElementById: element };
@@ -35,6 +36,10 @@ function openPage() {
     const page = vm.createContext({
         document,
         window,
+        localStorage: {
+            getItem: (key) => (key in saved ? saved[key] : null),
+            setItem(key, value) { saved[key] = String(value); },
+        },
         setInterval(run) { timers.set(++lastTimer, run); return lastTimer; },
         clearInterval(id) { timers.delete(id); },
         setTimeout(run) { waiting.push(run); },
@@ -45,6 +50,7 @@ function openPage() {
         game: page.game,
         timers,
         text: (id) => element(id).textContent,
+        isShown: (id) => element(id).style.display === 'block',
         // Like in a browser, a button that is switched off does nothing
         click(id) { if (!element(id).disabled) element(id).send('click'); },
         press(key, more = {}) {
@@ -64,6 +70,19 @@ function openPage() {
                 waiting.splice(0).forEach((run) => run());
                 [...timers.values()].forEach((run) => run());
             }
+        },
+        eat(times) {
+            for (let i = 0; i < times; i++) {
+                page.game.snake = [{ x: 10, y: 10 }];
+                page.game.food = { x: 11, y: 10 };
+                page.game.direction = 'RIGHT';
+                [...timers.values()].forEach((run) => run());
+            }
+        },
+        hitTheWall() {
+            page.game.snake = [{ x: 19, y: 10 }];
+            page.game.direction = 'RIGHT';
+            [...timers.values()].forEach((run) => run());
         },
         // Put the snake on the board: the first square is the head
         place(...squares) {
@@ -175,6 +194,49 @@ test('eating makes the snake longer and faster, still with one timer', () => {
     assert.equal(page.text('scoreDisplay'), 'Score: 1');
     assert.ok(page.game.speed < speed);
     assert.equal(page.timers.size, 1);
+});
+
+test('the best score is still there after a new visit', () => {
+    const saved = {};
+    const first = openPage(saved);
+    first.click('startBtn');
+    first.eat(3);
+    assert.equal(first.text('bestDisplay'), 'Best: 3');
+    first.hitTheWall();
+    assert.equal(first.isShown('newBest'), true);
+
+    const second = openPage(saved);
+    assert.equal(second.text('bestDisplay'), 'Best: 3');
+    second.click('startBtn');
+    second.eat(2);
+    second.hitTheWall();
+    assert.equal(second.text('bestDisplay'), 'Best: 3');
+    assert.equal(second.isShown('newBest'), false);
+});
+
+test('a lower score in a second tab does not count as the best score', () => {
+    const saved = {};
+    const [good, bad] = [openPage(saved), openPage(saved)];
+    good.click('startBtn');
+    bad.click('startBtn');
+    good.eat(5);
+    bad.eat(2);
+    bad.hitTheWall();
+
+    assert.equal(bad.text('bestDisplay'), 'Best: 5');
+    assert.equal(bad.isShown('newBest'), false);
+    assert.equal(openPage(saved).text('bestDisplay'), 'Best: 5');
+});
+
+test('the game also works in a browser that keeps nothing, or nonsense', () => {
+    const blocked = new Proxy({}, { get() { throw new Error('blocked'); }, has() { throw new Error('blocked'); }, set() { throw new Error('blocked'); } });
+    const page = openPage(blocked);
+    page.click('startBtn');
+    page.eat(2);
+    assert.equal(page.text('bestDisplay'), 'Best: 2');
+
+    const nonsense = openPage(new Proxy({}, { get: () => 'abc', has: () => true }));
+    assert.equal(nonsense.text('bestDisplay'), 'Best: 0');
 });
 
 test('walls and the own body end the game', () => {

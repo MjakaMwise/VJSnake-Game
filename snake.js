@@ -7,6 +7,7 @@
                 this.INITIAL_SPEED = 150;
                 this.SPEED_DECREASE = 8;
                 this.MIN_SPEED = 60;
+                this.BEST_SCORE_KEY = 'vjsnake-best-score';
 
                 // Canvas and context
                 this.canvas = document.getElementById('gameCanvas');
@@ -20,6 +21,8 @@
                 this.gameRunning = false;
                 this.gameOver = false;
                 this.score = 0;
+                this.bestScore = this.loadBestScore();
+                this.isNewBest = false;
                 this.speed = this.INITIAL_SPEED;
                 this.gameLoop = null;
 
@@ -30,11 +33,13 @@
                 // DOM elements
                 this.scoreDisplay = document.getElementById('scoreDisplay');
                 this.speedDisplay = document.getElementById('speedDisplay');
+                this.bestDisplay = document.getElementById('bestDisplay');
                 this.startBtn = document.getElementById('startBtn');
                 this.pauseBtn = document.getElementById('pauseBtn');
                 this.restartBtn = document.getElementById('restartBtn');
                 this.gameOverDisplay = document.getElementById('gameOverDisplay');
                 this.finalScore = document.getElementById('finalScore');
+                this.newBest = document.getElementById('newBest');
 
                 this.init();
             }
@@ -42,6 +47,7 @@
             init() {
                 this.setupCanvas();
                 this.setupEventListeners();
+                this.updateDisplay();
                 this.draw();
             }
 
@@ -237,6 +243,7 @@
                 // Check food collision
                 if (head.x === this.food.x && head.y === this.food.y) {
                     this.score++;
+                    this.updateBestScore();
                     this.food = this.generateFood();
                     this.speed = Math.max(this.MIN_SPEED, this.speed - this.SPEED_DECREASE);
                     this.updateDisplay();
@@ -251,6 +258,29 @@
             gameStep() {
                 this.moveSnake();
                 this.draw();
+            }
+
+            // The best score is kept in the browser
+            loadBestScore() {
+                try {
+                    return Math.max(0, parseInt(localStorage.getItem(this.BEST_SCORE_KEY), 10) || 0);
+                } catch (error) {
+                    return 0; // this browser keeps nothing
+                }
+            }
+
+            updateBestScore() {
+                // A second tab may have saved a better score in the meantime
+                this.bestScore = Math.max(this.bestScore, this.loadBestScore());
+                if (this.score <= this.bestScore) return;
+
+                this.bestScore = this.score;
+                this.isNewBest = true;
+                try {
+                    localStorage.setItem(this.BEST_SCORE_KEY, String(this.score));
+                } catch (error) {
+                    // This browser keeps nothing: the best score counts for this visit
+                }
             }
 
             // The only place that starts the timer. It stops the old one first,
@@ -271,6 +301,8 @@
                 this.direction = 'RIGHT';
                 this.nextTurns = [];
                 this.score = 0;
+                this.bestScore = Math.max(this.bestScore, this.loadBestScore());
+                this.isNewBest = false;
                 this.speed = this.INITIAL_SPEED;
                 this.gameOver = false;
                 this.gameRunning = true;
@@ -302,6 +334,7 @@
                 this.stopTimer();
                 
                 this.finalScore.textContent = `Final Score: ${this.score}`;
+                this.newBest.style.display = this.isNewBest ? 'block' : 'none';
                 this.gameOverDisplay.style.display = 'block';
                 this.gameOverDisplay.scrollIntoView({ block: 'nearest' });
                 this.updateButtons();
@@ -311,6 +344,7 @@
                 this.scoreDisplay.textContent = `Score: ${this.score}`;
                 const speedLevel = Math.round((this.INITIAL_SPEED - this.speed) / this.SPEED_DECREASE + 1);
                 this.speedDisplay.textContent = `Speed: ${speedLevel}`;
+                this.bestDisplay.textContent = `Best: ${this.bestScore}`;
             }
 
             updateButtons() {

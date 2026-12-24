@@ -42,7 +42,8 @@
             background: rgba(0, 255, 136, 0.1);
             border: 2px solid #00ff88;
             border-radius: 10px;
-            display: inline-block;
+            display: inline-flex;
+            gap: 20px;
         }
 
         .board {
@@ -133,6 +134,12 @@
         @media (max-width: 600px) {
             .instructions {
                 font-size: 0.8rem;
+            }
+
+            .score-display {
+                font-size: 1rem;
+                padding: 10px;
+                gap: 12px;
             }
 
             .controls {
