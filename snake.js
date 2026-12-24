@@ -38,6 +38,7 @@
                 this.pauseBtn = document.getElementById('pauseBtn');
                 this.restartBtn = document.getElementById('restartBtn');
                 this.gameOverDisplay = document.getElementById('gameOverDisplay');
+                this.gameOverTitle = document.getElementById('gameOverTitle');
                 this.finalScore = document.getElementById('finalScore');
                 this.newBest = document.getElementById('newBest');
 
@@ -140,15 +141,17 @@
                 e.preventDefault();
             }
 
+            // Put the food on a free square. Without a free square there is no food.
             generateFood() {
-                let newFood;
-                do {
-                    newFood = {
-                        x: Math.floor(Math.random() * this.GRID_SIZE),
-                        y: Math.floor(Math.random() * this.GRID_SIZE)
-                    };
-                } while (this.snake.some(segment => segment.x === newFood.x && segment.y === newFood.y));
-                return newFood;
+                const freeSquares = [];
+                for (let x = 0; x < this.GRID_SIZE; x++) {
+                    for (let y = 0; y < this.GRID_SIZE; y++) {
+                        if (!this.snake.some(segment => segment.x === x && segment.y === y)) {
+                            freeSquares.push({ x, y });
+                        }
+                    }
+                }
+                return freeSquares[Math.floor(Math.random() * freeSquares.length)] || null;
             }
 
             draw() {
@@ -196,15 +199,17 @@
                 this.ctx.shadowBlur = 0;
 
                 // Draw food with pulsing effect
-                this.ctx.fillStyle = '#ff4444';
-                this.ctx.shadowColor = '#ff4444';
-                this.ctx.shadowBlur = 15;
-                this.ctx.fillRect(
-                    this.food.x * this.CELL_SIZE + 2,
-                    this.food.y * this.CELL_SIZE + 2,
-                    this.CELL_SIZE - 4,
-                    this.CELL_SIZE - 4
-                );
+                if (this.food) {
+                    this.ctx.fillStyle = '#ff4444';
+                    this.ctx.shadowColor = '#ff4444';
+                    this.ctx.shadowBlur = 15;
+                    this.ctx.fillRect(
+                        this.food.x * this.CELL_SIZE + 2,
+                        this.food.y * this.CELL_SIZE + 2,
+                        this.CELL_SIZE - 4,
+                        this.CELL_SIZE - 4
+                    );
+                }
                 
                 // Reset shadow
                 this.ctx.shadowBlur = 0;
@@ -253,6 +258,11 @@
                     this.food = this.generateFood();
                     this.speed = Math.max(this.MIN_SPEED, this.speed - this.SPEED_DECREASE);
                     this.updateDisplay();
+
+                    if (!this.food) {
+                        this.endGame('You win! The board is full.');
+                        return;
+                    }
                     
                     // Go on with the new speed
                     this.startTimer();
@@ -334,11 +344,12 @@
                 }
             }
 
-            endGame() {
+            endGame(title = 'Game Over!') {
                 this.gameRunning = false;
                 this.gameOver = true;
                 this.stopTimer();
                 
+                this.gameOverTitle.textContent = title;
                 this.finalScore.textContent = `Final Score: ${this.score}`;
                 this.newBest.style.display = this.isNewBest ? 'block' : 'none';
                 this.gameOverDisplay.style.display = 'block';

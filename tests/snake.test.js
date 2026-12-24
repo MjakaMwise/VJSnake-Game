@@ -266,6 +266,51 @@ test('the game also works in a browser that keeps nothing, or nonsense', () => {
     assert.equal(nonsense.text('bestDisplay'), 'Best: 0');
 });
 
+test('a snake that fills the whole board wins', () => {
+    const page = openPage();
+    page.click('startBtn');
+
+    // Every square but one, row by row, with the head next to the free square
+    const squares = [];
+    for (let y = 0; y < 20; y++) {
+        for (let x = 0; x < 20; x++) squares.push([x, y]);
+    }
+    const free = squares.pop();
+    page.place(...squares.reverse());
+    page.game.food = { x: free[0], y: free[1] };
+    page.step();
+
+    assert.equal(page.game.snake.length, 400);
+    assert.equal(page.game.gameRunning, false);
+    assert.equal(page.timers.size, 0);
+    assert.match(page.text('gameOverTitle'), /win/);
+
+    // The next game that ends in a wall says so again
+    page.click('startBtn');
+    page.hitTheWall();
+    assert.equal(page.text('gameOverTitle'), 'Game Over!');
+});
+
+test('food always lands on a free square', () => {
+    const page = openPage();
+    page.click('startBtn');
+    const free = [[3, 4], [17, 0]];
+    const squares = [];
+    for (let y = 0; y < 20; y++) {
+        for (let x = 0; x < 20; x++) {
+            if (!free.some(([a, b]) => a === x && b === y)) squares.push([x, y]);
+        }
+    }
+    page.place(...squares);
+
+    const found = new Set();
+    for (let i = 0; i < 60; i++) {
+        const food = page.game.generateFood();
+        found.add(`${food.x},${food.y}`);
+    }
+    assert.deepEqual([...found].sort(), ['17,0', '3,4']);
+});
+
 test('walls and the own body end the game', () => {
     const wall = openPage();
     wall.click('startBtn');
