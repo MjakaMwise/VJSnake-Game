@@ -136,6 +136,10 @@
                 font-size: 0.8rem;
             }
 
+            .keyboard-only {
+                display: none;
+            }
+
             .score-display {
                 font-size: 1rem;
                 padding: 10px;

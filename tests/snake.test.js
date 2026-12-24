@@ -16,6 +16,8 @@ function fakeElement() {
         disabled: false,
         addEventListener(type, listener) { (listeners[type] ||= []).push(listener); },
         send(type, event = {}) { (listeners[type] || []).forEach((listener) => listener(event)); },
+        // Like in a browser, a button that is switched off does nothing
+        click() { if (!this.disabled) this.send('click'); },
         getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }),
         scrollIntoView() {},
     };
@@ -51,8 +53,7 @@ function openPage(saved = {}) {
         timers,
         text: (id) => element(id).textContent,
         isShown: (id) => element(id).style.display === 'block',
-        // Like in a browser, a button that is switched off does nothing
-        click(id) { if (!element(id).disabled) element(id).send('click'); },
+        click: (id) => element(id).click(),
         press(key, more = {}) {
             let taken = false;
             document.send('keydown', { key, preventDefault() { taken = true; }, ...more });
@@ -179,6 +180,32 @@ test('only the arrow keys are taken from the browser, and only during a game', (
 
     page.click('pauseBtn');
     assert.equal(page.press('ArrowDown'), false);
+});
+
+test('P starts the game, pauses it, resumes it and starts the next one', () => {
+    const page = openPage();
+    page.press('p');
+    page.place([10, 10]);
+    page.step();
+    assert.deepEqual(page.head(), [11, 10]);
+
+    page.press('p');
+    page.step();
+    assert.deepEqual(page.head(), [11, 10]);
+    page.press('p', { repeat: true }); // the key is held down
+    page.press('p', { ctrlKey: true }); // Ctrl+P prints
+    page.step();
+    assert.deepEqual(page.head(), [11, 10]);
+
+    page.press('P');
+    page.step();
+    assert.deepEqual(page.head(), [12, 10]);
+
+    page.hitTheWall();
+    assert.equal(page.game.gameOver, true);
+    page.press('p');
+    assert.equal(page.game.gameOver, false);
+    assert.equal(page.timers.size, 1);
 });
 
 test('eating makes the snake longer and faster, still with one timer', () => {

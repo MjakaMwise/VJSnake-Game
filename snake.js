@@ -78,6 +78,12 @@
                 // Browser shortcuts such as Alt+Left belong to the browser
                 if (e.altKey || e.ctrlKey || e.metaKey) return;
 
+                // P presses the Start or the Pause button, whichever is switched on
+                if (e.key === 'p' || e.key === 'P') {
+                    if (!e.repeat) (this.startBtn.disabled ? this.pauseBtn : this.startBtn).click();
+                    return;
+                }
+
                 const turns = { ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT' };
                 if (!this.gameRunning || !turns[e.key]) return;
 
